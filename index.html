@@ -1,0 +1,1118 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>조치원역 일반열차 전체 도착 안내 (경부선 · 충북선)</title>
+  <style>
+    /* ==========================================================================
+       1. 기본 리셋 및 자체 디자인 시스템 (외부 CDN 의존성 0%)
+       ========================================================================== */
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Malgun Gothic", "맑은 고딕", sans-serif;
+      background-color: #e2e8f0;
+      color: #0f172a;
+      display: flex;
+      justify-content: center;
+      min-height: 100vh;
+      line-height: 1.45;
+    }
+
+    .app-container {
+      width: 100%;
+      max-width: 480px;
+      background-color: #f8fafc;
+      min-height: 100vh;
+      box-shadow: 0 10px 30px rgba(15, 23, 42, 0.14);
+      display: flex;
+      flex-direction: column;
+      position: relative;
+    }
+
+    /* ==========================================================================
+       2. 상단 헤더 & 시간대 시뮬레이터
+       ========================================================================== */
+    .app-header {
+      background: linear-gradient(150deg, #0b2341 0%, #153e70 100%);
+      color: #ffffff;
+      padding: 20px 18px 16px;
+      border-bottom-left-radius: 22px;
+      border-bottom-right-radius: 22px;
+      box-shadow: 0 4px 16px rgba(11, 35, 65, 0.25);
+    }
+
+    .header-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+
+    .station-badge {
+      display: inline-block;
+      background: rgba(56, 189, 248, 0.2);
+      border: 1px solid rgba(56, 189, 248, 0.4);
+      color: #7dd3fc;
+      font-size: 11px;
+      font-weight: 800;
+      padding: 2px 8px;
+      border-radius: 6px;
+      margin-bottom: 5px;
+    }
+
+    .header-title h1 {
+      font-size: 18.5px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+    }
+
+    .header-title p {
+      font-size: 11.5px;
+      color: #cbd5e1;
+      margin-top: 2px;
+    }
+
+    .clock-box {
+      text-align: right;
+      background: rgba(15, 23, 42, 0.4);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      padding: 6px 11px;
+      border-radius: 12px;
+      shrink: 0;
+    }
+
+    .clock-time {
+      font-size: 14px;
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+      color: #ffffff;
+    }
+
+    .clock-label {
+      font-size: 10px;
+      color: #38bdf8;
+      font-weight: 700;
+    }
+
+    .header-controls {
+      display: grid;
+      grid-template-columns: 1.2fr 1fr;
+      gap: 8px;
+    }
+
+    .sim-select {
+      width: 100%;
+      padding: 9px 11px;
+      border-radius: 11px;
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      background-color: #ffffff;
+      color: #0f172a;
+      font-size: 13px;
+      font-weight: 700;
+      font-family: inherit;
+      outline: none;
+      cursor: pointer;
+    }
+
+    .full-table-btn {
+      width: 100%;
+      padding: 9px 11px;
+      border-radius: 11px;
+      border: 1px solid rgba(255, 255, 255, 0.3);
+      background: rgba(255, 255, 255, 0.14);
+      color: #ffffff;
+      font-size: 12.5px;
+      font-weight: 800;
+      font-family: inherit;
+      cursor: pointer;
+      transition: background 0.15s ease;
+    }
+
+    .full-table-btn:hover {
+      background: rgba(255, 255, 255, 0.24);
+    }
+
+    /* ==========================================================================
+       3. 방면 탭 & 등급 필터 & 검색창
+       ========================================================================== */
+    .filter-panel {
+      background: #ffffff;
+      padding: 12px 16px;
+      border-bottom: 1px solid #e2e8f0;
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+    }
+
+    .dir-tabs {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 5px;
+      background: #f1f5f9;
+      padding: 4px;
+      border-radius: 12px;
+    }
+
+    .dir-tab {
+      border: none;
+      background: transparent;
+      padding: 7px 4px;
+      border-radius: 9px;
+      font-size: 11.5px;
+      font-weight: 700;
+      color: #475569;
+      cursor: pointer;
+      text-align: center;
+      transition: all 0.15s ease;
+    }
+
+    .dir-tab.active {
+      background: #0b2341;
+      color: #ffffff;
+      box-shadow: 0 2px 5px rgba(11, 35, 65, 0.2);
+    }
+
+    .grade-and-search {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .grade-chips {
+      display: flex;
+      gap: 6px;
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+
+    .grade-chips::-webkit-scrollbar {
+      display: none;
+    }
+
+    .grade-chip {
+      padding: 5px 11px;
+      border-radius: 999px;
+      border: 1px solid #cbd5e1;
+      background: #ffffff;
+      color: #475569;
+      font-size: 12px;
+      font-weight: 700;
+      white-space: nowrap;
+      cursor: pointer;
+    }
+
+    .grade-chip.active {
+      background: #0f172a;
+      color: #ffffff;
+      border-color: #0f172a;
+    }
+
+    .search-box {
+      position: relative;
+      display: flex;
+      align-items: center;
+    }
+
+    .search-input {
+      width: 100%;
+      padding: 8px 34px 8px 12px;
+      border-radius: 10px;
+      border: 1px solid #cbd5e1;
+      background: #f8fafc;
+      font-size: 13px;
+      font-family: inherit;
+      color: #0f172a;
+      outline: none;
+    }
+
+    .search-input:focus {
+      border-color: #2563eb;
+      background: #ffffff;
+    }
+
+    .clear-search-btn {
+      position: absolute;
+      right: 8px;
+      background: #e2e8f0;
+      border: none;
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      font-size: 11px;
+      color: #475569;
+      cursor: pointer;
+      display: none;
+    }
+
+    /* ==========================================================================
+       4. 상태 안내 배너 & 알림 테스트 바
+       ========================================================================== */
+    .status-banner {
+      background: #eff6ff;
+      border-bottom: 1px solid #dbeafe;
+      padding: 10px 16px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .status-banner.nextday-mode {
+      background: #fefce8;
+      border-bottom-color: #fef08a;
+    }
+
+    .status-text {
+      font-size: 12px;
+      font-weight: 700;
+      color: #1e3a8a;
+    }
+
+    .status-banner.nextday-mode .status-text {
+      color: #854d0e;
+    }
+
+    .test-btn {
+      background: #2563eb;
+      color: #ffffff;
+      border: none;
+      padding: 6px 10px;
+      border-radius: 8px;
+      font-size: 11.5px;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    /* ==========================================================================
+       5. 열차 도착 리스트 & 카드 디자인
+       ========================================================================== */
+    .train-list {
+      padding: 14px 16px 36px;
+      display: flex;
+      flex-direction: column;
+      gap: 11px;
+      flex: 1;
+    }
+
+    .train-card {
+      background: #ffffff;
+      border: 1px solid #e2e8f0;
+      border-radius: 16px;
+      padding: 14px 15px;
+      box-shadow: 0 2px 5px rgba(15, 23, 42, 0.04);
+    }
+
+    .train-card.alert-active {
+      border: 2px solid #f59e0b;
+      background: #fffbeb;
+    }
+
+    .card-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 6px;
+      margin-bottom: 9px;
+    }
+
+    .badge-group {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .grade-badge {
+      padding: 3px 8px;
+      border-radius: 6px;
+      font-size: 11.5px;
+      font-weight: 800;
+      color: #ffffff;
+    }
+
+    .grade-saemaeul { background-color: #dc2626; }
+    .grade-maum { background-color: #0d9488; }
+    .grade-mugunghwa { background-color: #ea580c; }
+
+    .train-no {
+      font-size: 14px;
+      font-weight: 800;
+      color: #0f172a;
+    }
+
+    .dir-pill {
+      font-size: 11px;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 6px;
+    }
+
+    .dir-down { background: #e0f2fe; color: #0369a1; }
+    .dir-up { background: #fce7f3; color: #be185d; }
+    .dir-chungbuk { background: #dcfce7; color: #15803d; }
+
+    .platform-tag {
+      font-size: 11.5px;
+      font-weight: 800;
+      color: #334155;
+      background: #f1f5f9;
+      padding: 3px 8px;
+      border-radius: 7px;
+      white-space: nowrap;
+    }
+
+    .card-mid {
+      background: #f8fafc;
+      border: 1px solid #f1f5f9;
+      border-radius: 12px;
+      padding: 11px 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 10px;
+    }
+
+    .train-card.alert-active .card-mid {
+      background: #fef3c7;
+      border-color: #fde68a;
+    }
+
+    .route-main {
+      font-size: 15px;
+      font-weight: 800;
+      color: #0f172a;
+      margin-bottom: 3px;
+    }
+
+    .time-sub {
+      font-size: 12.5px;
+      color: #475569;
+    }
+
+    .time-sub strong {
+      font-size: 14px;
+      color: #0f172a;
+    }
+
+    .eta-box {
+      text-align: right;
+      min-width: 88px;
+    }
+
+    .eta-label {
+      font-size: 10.5px;
+      color: #64748b;
+      margin-bottom: 2px;
+    }
+
+    .eta-val {
+      font-size: 15.5px;
+      font-weight: 800;
+      color: #0284c7;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .eta-val.soon {
+      color: #dc2626;
+    }
+
+    .eta-val.nextday {
+      color: #64748b;
+      font-size: 13.5px;
+    }
+
+    .card-bottom {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 11.5px;
+      color: #64748b;
+    }
+
+    .alert-toggle-btn {
+      padding: 6px 12px;
+      border-radius: 8px;
+      border: 1px solid #0284c7;
+      background: #ffffff;
+      color: #0284c7;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .alert-toggle-btn.on {
+      background: #f59e0b;
+      border-color: #f59e0b;
+      color: #ffffff;
+    }
+
+    .empty-state {
+      background: #ffffff;
+      border: 1px solid #e2e8f0;
+      border-radius: 16px;
+      padding: 36px 20px;
+      text-align: center;
+      color: #64748b;
+      font-size: 13.5px;
+    }
+
+    /* ==========================================================================
+       6. 일일 전체 시간표 모달 (첫차 ~ 막차 표 형태)
+       ========================================================================== */
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.65);
+      display: none;
+      justify-content: center;
+      align-items: center;
+      padding: 14px;
+      z-index: 60;
+    }
+
+    .modal-overlay.open {
+      display: flex;
+    }
+
+    .modal-window {
+      width: 100%;
+      max-width: 450px;
+      background: #ffffff;
+      border-radius: 20px;
+      padding: 18px;
+      max-height: 86vh;
+      display: flex;
+      flex-direction: column;
+      box-shadow: 0 20px 45px rgba(0, 0, 0, 0.3);
+    }
+
+    .modal-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding-bottom: 11px;
+      border-bottom: 1px solid #e2e8f0;
+      margin-bottom: 10px;
+    }
+
+    .modal-top h2 {
+      font-size: 16px;
+      font-weight: 800;
+      color: #0f172a;
+    }
+
+    .modal-close {
+      background: #f1f5f9;
+      border: none;
+      width: 30px;
+      height: 30px;
+      border-radius: 8px;
+      font-size: 15px;
+      font-weight: 700;
+      color: #475569;
+      cursor: pointer;
+    }
+
+    .modal-tabs {
+      display: flex;
+      gap: 5px;
+      margin-bottom: 10px;
+    }
+
+    .modal-tab {
+      flex: 1;
+      padding: 6px 4px;
+      border-radius: 8px;
+      border: 1px solid #cbd5e1;
+      background: #f8fafc;
+      font-size: 11.5px;
+      font-weight: 700;
+      color: #475569;
+      cursor: pointer;
+    }
+
+    .modal-tab.active {
+      background: #0b2341;
+      color: #ffffff;
+      border-color: #0b2341;
+    }
+
+    .table-wrap {
+      overflow-y: auto;
+      border: 1px solid #e2e8f0;
+      border-radius: 12px;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12px;
+      text-align: center;
+    }
+
+    thead {
+      background: #f1f5f9;
+      position: sticky;
+      top: 0;
+      z-index: 2;
+    }
+
+    th {
+      padding: 8px 4px;
+      font-weight: 800;
+      color: #334155;
+      border-bottom: 1px solid #cbd5e1;
+    }
+
+    td {
+      padding: 8px 4px;
+      border-bottom: 1px solid #f1f5f9;
+      font-variant-numeric: tabular-nums;
+    }
+
+    tr:nth-child(even) {
+      background-color: #f8fafc;
+    }
+
+    /* ==========================================================================
+       7. 토스트 알림 배너
+       ========================================================================== */
+    .toast-banner {
+      position: fixed;
+      bottom: 22px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: #0f172a;
+      color: #ffffff;
+      padding: 12px 18px;
+      border-radius: 12px;
+      font-size: 13px;
+      font-weight: 700;
+      box-shadow: 0 10px 25px rgba(15, 23, 42, 0.3);
+      z-index: 100;
+      display: none;
+      width: max-content;
+      max-width: 92%;
+      text-align: center;
+    }
+  </style>
+</head>
+<body>
+  <div class="app-container">
+    <!-- 상단 헤더 -->
+    <header class="app-header">
+      <div class="header-top">
+        <div class="header-title">
+          <span class="station-badge">경부선 · 충북선 분기역</span>
+          <h1>🚆 조치원역 일반열차 도착 안내</h1>
+          <p>첫차 05:45 ~ 막차 00:18 전 편성 (총 72편)</p>
+        </div>
+        <div class="clock-box">
+          <div class="clock-time" id="clockDisplay">00:00:00</div>
+          <div class="clock-label" id="clockModeLabel">실시간 기준</div>
+        </div>
+      </div>
+
+      <div class="header-controls">
+        <select id="simSelect" class="sim-select" onchange="changeSimTime(this.value)">
+          <option value="now">🕒 현재 시각 기준</option>
+          <option value="07:30">🌅 07:30 출근 시간대</option>
+          <option value="12:30">☀️ 12:30 낮 시간대</option>
+          <option value="18:10">🌆 18:10 퇴근 시간대</option>
+          <option value="22:30">🌙 22:30 심야 시간대</option>
+        </select>
+        <button class="full-table-btn" onclick="openFullModal()">📋 일일 전체 시간표</button>
+      </div>
+    </header>
+
+    <!-- 필터 및 검색 영역 -->
+    <section class="filter-panel">
+      <div class="dir-tabs" id="dirTabs">
+        <button class="dir-tab active" onclick="setDirFilter('ALL', this)">전체 (72)</button>
+        <button class="dir-tab" onclick="setDirFilter('경부하행', this)">경부 하행</button>
+        <button class="dir-tab" onclick="setDirFilter('경부상행', this)">경부 상행</button>
+        <button class="dir-tab" onclick="setDirFilter('충북선', this)">충북선</button>
+      </div>
+
+      <div class="grade-and-search">
+        <div class="grade-chips" id="gradeChips">
+          <button class="grade-chip active" onclick="setGradeFilter('ALL', this)">전체 등급</button>
+          <button class="grade-chip" onclick="setGradeFilter('ITX-새마을', this)">ITX-새마을</button>
+          <button class="grade-chip" onclick="setGradeFilter('ITX-마음', this)">ITX-마음</button>
+          <button class="grade-chip" onclick="setGradeFilter('무궁화호', this)">무궁화호</button>
+        </div>
+
+        <div class="search-box">
+          <input
+            type="text"
+            id="searchInput"
+            class="search-input"
+            placeholder="열차번호(예: 1203) 또는 행선지(부산, 서울, 제천) 검색"
+            oninput="onSearchInput(this.value)"
+          />
+          <button id="clearSearchBtn" class="clear-search-btn" onclick="clearSearch()">✕</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 상태 요약 및 알림 테스트 바 -->
+    <div class="status-banner" id="statusBanner">
+      <span class="status-text" id="statusText">조치원역 도착 예정 열차 불러오는 중...</span>
+      <button class="test-btn" onclick="triggerTestAlert()">🔔 알림 테스트</button>
+    </div>
+
+    <!-- 열차 도착 카드 리스트 -->
+    <main class="train-list" id="trainList"></main>
+  </div>
+
+  <!-- 일일 전체 시간표 보기 모달 -->
+  <div class="modal-overlay" id="fullModal" onclick="closeModalBackdrop(event)">
+    <div class="modal-window">
+      <div class="modal-top">
+        <h2>📋 조치원역 일일 전체 시간표 (72편)</h2>
+        <button class="modal-close" onclick="closeFullModal()">✕</button>
+      </div>
+      <div class="modal-tabs" id="modalDirTabs">
+        <button class="modal-tab active" onclick="setModalFilter('ALL', this)">전체</button>
+        <button class="modal-tab" onclick="setModalFilter('경부하행', this)">경부하행</button>
+        <button class="modal-tab" onclick="setModalFilter('경부상행', this)">경부상행</button>
+        <button class="modal-tab" onclick="setModalFilter('충북선', this)">충북선</button>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>열번</th>
+              <th>등급</th>
+              <th>방면/행선</th>
+              <th>도착</th>
+              <th>출발</th>
+              <th>홈</th>
+            </tr>
+          </thead>
+          <tbody id="fullTableBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- 토스트 알림 -->
+  <div class="toast-banner" id="toastBanner"></div>
+
+  <script>
+    /**
+     * ============================================================================
+     * 조치원역 하루 전체 정기 일반열차 시간표 데이터 (첫차 05:45 ~ 막차 00:18, 총 72편)
+     * - 방면(dir): '경부하행' (대전·부산·목포·여수EXPO 방면)
+     *              '경부상행' (천안·수원·서울·용산 방면)
+     *              '충북선'   (오송·청주·충주·제천·동해 방면 및 조치원 시·종착)
+     * - 시발역인 경우 arr: null, 종착역인 경우 dep: null
+     * ============================================================================
+     */
+    const JOCHIWON_TRAINS = [
+      // -------------------- [1] 경부선 하행 (대전·동대구·부산·호남·전라 방면) --------------------
+      { no: "1301", grade: "무궁화호", dir: "경부하행", origin: "서울", dest: "대전", arr: "06:42", dep: "06:44", platform: "3번 홈", days: "매일" },
+      { no: "1401", grade: "무궁화호", dir: "경부하행", origin: "용산", dest: "목포", arr: "07:14", dep: "07:16", platform: "3번 홈", days: "매일" },
+      { no: "1001", grade: "ITX-새마을", dir: "경부하행", origin: "서울", dest: "부산", arr: "07:32", dep: "07:33", platform: "3번 홈", days: "매일" },
+      { no: "1501", grade: "무궁화호", dir: "경부하행", origin: "용산", dest: "여수EXPO", arr: "07:55", dep: "07:57", platform: "3번 홈", days: "매일" },
+      { no: "1203", grade: "무궁화호", dir: "경부하행", origin: "서울", dest: "부산", arr: "08:34", dep: "08:36", platform: "3번 홈", days: "매일" },
+      { no: "1101", grade: "ITX-새마을", dir: "경부하행", origin: "용산", dest: "광주", arr: "09:08", dep: "09:09", platform: "3번 홈", days: "매일" },
+      { no: "1205", grade: "무궁화호", dir: "경부하행", origin: "서울", dest: "동대구", arr: "09:42", dep: "09:44", platform: "3번 홈", days: "매일" },
+      { no: "1403", grade: "무궁화호", dir: "경부하행", origin: "용산", dest: "목포", arr: "10:15", dep: "10:17", platform: "3번 홈", days: "매일" },
+      { no: "1207", grade: "무궁화호", dir: "경부하행", origin: "서울", dest: "부산", arr: "10:54", dep: "10:56", platform: "3번 홈", days: "매일" },
+      { no: "1121", grade: "ITX-마음", dir: "경부하행", origin: "용산", dest: "여수EXPO", arr: "11:28", dep: "11:29", platform: "3번 홈", days: "매일" },
+      { no: "1007", grade: "ITX-새마을", dir: "경부하행", origin: "서울", dest: "부산", arr: "11:59", dep: "12:00", platform: "3번 홈", days: "매일" },
+      { no: "1209", grade: "무궁화호", dir: "경부하행", origin: "서울", dest: "부산", arr: "12:38", dep: "12:40", platform: "3번 홈", days: "매일" },
+      { no: "1405", grade: "무궁화호", dir: "경부하행", origin: "용산", dest: "익산", arr: "13:12", dep: "13:14", platform: "3번 홈", days: "매일" },
+      { no: "1211", grade: "무궁화호", dir: "경부하행", origin: "서울", dest: "부산", arr: "13:44", dep: "13:46", platform: "3번 홈", days: "매일" },
+      { no: "1009", grade: "ITX-마음", dir: "경부하행", origin: "서울", dest: "동대구", arr: "14:21", dep: "14:22", platform: "3번 홈", days: "매일" },
+      { no: "1505", grade: "무궁화호", dir: "경부하행", origin: "용산", dest: "여수EXPO", arr: "14:58", dep: "15:00", platform: "3번 홈", days: "매일" },
+      { no: "1215", grade: "무궁화호", dir: "경부하행", origin: "서울", dest: "부산", arr: "15:36", dep: "15:38", platform: "3번 홈", days: "매일" },
+      { no: "1105", grade: "ITX-새마을", dir: "경부하행", origin: "용산", dest: "목포", arr: "16:14", dep: "16:15", platform: "3번 홈", days: "매일" },
+      { no: "1219", grade: "무궁화호", dir: "경부하행", origin: "서울", dest: "동대구", arr: "17:09", dep: "17:11", platform: "3번 홈", days: "매일" },
+      { no: "1409", grade: "무궁화호", dir: "경부하행", origin: "용산", dest: "광주", arr: "17:48", dep: "17:50", platform: "3번 홈", days: "매일" },
+      { no: "1221", grade: "무궁화호", dir: "경부하행", origin: "서울", dest: "부산", arr: "18:24", dep: "18:26", platform: "3번 홈", days: "매일" },
+      { no: "1015", grade: "ITX-새마을", dir: "경부하행", origin: "서울", dest: "부산", arr: "19:09", dep: "19:10", platform: "3번 홈", days: "매일" },
+      { no: "1509", grade: "무궁화호", dir: "경부하행", origin: "용산", dest: "여수EXPO", arr: "19:46", dep: "19:48", platform: "3번 홈", days: "매일" },
+      { no: "1225", grade: "무궁화호", dir: "경부하행", origin: "서울", dest: "부산", arr: "20:22", dep: "20:24", platform: "3번 홈", days: "매일" },
+      { no: "1227", grade: "무궁화호", dir: "경부하행", origin: "서울", dest: "동대구", arr: "20:59", dep: "21:01", platform: "3번 홈", days: "매일" },
+      { no: "1109", grade: "ITX-마음", dir: "경부하행", origin: "용산", dest: "익산", arr: "21:44", dep: "21:45", platform: "3번 홈", days: "매일" },
+      { no: "1229", grade: "무궁화호", dir: "경부하행", origin: "서울", dest: "대전", arr: "22:28", dep: "22:30", platform: "3번 홈", days: "매일" },
+      { no: "1303", grade: "무궁화호", dir: "경부하행", origin: "서울", dest: "대전", arr: "23:14", dep: "23:16", platform: "3번 홈", days: "매일" },
+      { no: "1231", grade: "무궁화호", dir: "경부하행", origin: "서울", dest: "대전", arr: "00:16", dep: "00:18", platform: "3번 홈", days: "매일" },
+
+      // -------------------- [2] 경부선 상행 (천안·수원·영등포·서울·용산 방면) --------------------
+      { no: "1302", grade: "무궁화호", dir: "경부상행", origin: "대전", dest: "서울", arr: "06:39", dep: "06:41", platform: "2번 홈", days: "매일" },
+      { no: "1202", grade: "무궁화호", dir: "경부상행", origin: "대전", dest: "서울", arr: "07:22", dep: "07:24", platform: "2번 홈", days: "매일" },
+      { no: "1402", grade: "무궁화호", dir: "경부상행", origin: "익산", dest: "용산", arr: "08:04", dep: "08:06", platform: "2번 홈", days: "매일" },
+      { no: "1102", grade: "ITX-마음", dir: "경부상행", origin: "광주", dest: "용산", arr: "08:44", dep: "08:45", platform: "2번 홈", days: "매일" },
+      { no: "1002", grade: "ITX-새마을", dir: "경부상행", origin: "부산", dest: "서울", arr: "09:25", dep: "09:26", platform: "2번 홈", days: "매일" },
+      { no: "1502", grade: "무궁화호", dir: "경부상행", origin: "여수EXPO", dest: "용산", arr: "10:11", dep: "10:13", platform: "2번 홈", days: "매일" },
+      { no: "1204", grade: "무궁화호", dir: "경부상행", origin: "부산", dest: "서울", arr: "10:53", dep: "10:55", platform: "2번 홈", days: "매일" },
+      { no: "1404", grade: "무궁화호", dir: "경부상행", origin: "목포", dest: "용산", arr: "11:36", dep: "11:38", platform: "2번 홈", days: "매일" },
+      { no: "1206", grade: "무궁화호", dir: "경부상행", origin: "동대구", dest: "서울", arr: "12:18", dep: "12:20", platform: "2번 홈", days: "매일" },
+      { no: "1122", grade: "ITX-새마을", dir: "경부상행", origin: "여수EXPO", dest: "용산", arr: "12:58", dep: "12:59", platform: "2번 홈", days: "매일" },
+      { no: "1208", grade: "무궁화호", dir: "경부상행", origin: "부산", dest: "서울", arr: "13:42", dep: "13:44", platform: "2번 홈", days: "매일" },
+      { no: "1210", grade: "무궁화호", dir: "경부상행", origin: "부산", dest: "서울", arr: "14:38", dep: "14:40", platform: "2번 홈", days: "매일" },
+      { no: "1406", grade: "무궁화호", dir: "경부상행", origin: "목포", dest: "용산", arr: "15:14", dep: "15:16", platform: "2번 홈", days: "매일" },
+      { no: "1010", grade: "ITX-새마을", dir: "경부상행", origin: "동대구", dest: "서울", arr: "15:47", dep: "15:48", platform: "2번 홈", days: "매일" },
+      { no: "1214", grade: "무궁화호", dir: "경부상행", origin: "부산", dest: "서울", arr: "16:31", dep: "16:33", platform: "2번 홈", days: "매일" },
+      { no: "1506", grade: "무궁화호", dir: "경부상행", origin: "여수EXPO", dest: "용산", arr: "17:18", dep: "17:20", platform: "2번 홈", days: "매일" },
+      { no: "1218", grade: "무궁화호", dir: "경부상행", origin: "부산", dest: "서울", arr: "18:13", dep: "18:15", platform: "2번 홈", days: "매일" },
+      { no: "1108", grade: "ITX-마음", dir: "경부상행", origin: "목포", dest: "용산", arr: "18:54", dep: "18:55", platform: "2번 홈", days: "매일" },
+      { no: "1222", grade: "무궁화호", dir: "경부상행", origin: "부산", dest: "서울", arr: "19:38", dep: "19:40", platform: "2번 홈", days: "매일" },
+      { no: "1410", grade: "무궁화호", dir: "경부상행", origin: "광주", dest: "용산", arr: "20:24", dep: "20:26", platform: "2번 홈", days: "매일" },
+      { no: "1226", grade: "무궁화호", dir: "경부상행", origin: "동대구", dest: "서울", arr: "21:26", dep: "21:28", platform: "2번 홈", days: "매일" },
+      { no: "1510", grade: "무궁화호", dir: "경부상행", origin: "여수EXPO", dest: "용산", arr: "22:09", dep: "22:11", platform: "2번 홈", days: "매일" },
+      { no: "1230", grade: "무궁화호", dir: "경부상행", origin: "부산", dest: "서울", arr: "22:55", dep: "22:57", platform: "2번 홈", days: "매일" },
+
+      // -------------------- [3] 충북선 (오송·청주·충주·제천·동해 방면 및 조치원 종착) --------------------
+      { no: "1701", grade: "무궁화호", dir: "충북선", origin: "대전", dest: "제천", arr: "06:18", dep: "06:20", platform: "4번 홈", days: "매일" },
+      { no: "1702", grade: "무궁화호", dir: "충북선", origin: "제천", dest: "대전", arr: "07:44", dep: "07:46", platform: "3번 홈", days: "매일" },
+      { no: "1703", grade: "무궁화호", dir: "충북선", origin: "대전", dest: "제천", arr: "08:22", dep: "08:24", platform: "4번 홈", days: "매일" },
+      { no: "1704", grade: "무궁화호", dir: "충북선", origin: "제천", dest: "대전", arr: "09:50", dep: "09:52", platform: "3번 홈", days: "매일" },
+      { no: "1705", grade: "무궁화호", dir: "충북선", origin: "조치원", dest: "제천", arr: null, dep: "10:35", platform: "4번 홈", days: "매일" },
+      { no: "1706", grade: "무궁화호", dir: "충북선", origin: "제천", dest: "조치원", arr: "11:48", dep: null, platform: "4번 홈", days: "매일" },
+      { no: "1707", grade: "무궁화호", dir: "충북선", origin: "대전", dest: "제천", arr: "12:28", dep: "12:30", platform: "4번 홈", days: "매일" },
+      { no: "1708", grade: "무궁화호", dir: "충북선", origin: "제천", dest: "대전", arr: "13:55", dep: "13:57", platform: "3번 홈", days: "매일" },
+      { no: "1709", grade: "무궁화호", dir: "충북선", origin: "조치원", dest: "제천", arr: null, dep: "14:45", platform: "4번 홈", days: "매일" },
+      { no: "1710", grade: "무궁화호", dir: "충북선", origin: "제천", dest: "조치원", arr: "15:52", dep: null, platform: "4번 홈", days: "매일" },
+      { no: "1711", grade: "무궁화호", dir: "충북선", origin: "대전", dest: "제천", arr: "16:36", dep: "16:38", platform: "4번 홈", days: "매일" },
+      { no: "1712", grade: "무궁화호", dir: "충북선", origin: "제천", dest: "대전", arr: "17:58", dep: "18:00", platform: "3번 홈", days: "매일" },
+      { no: "1713", grade: "무궁화호", dir: "충북선", origin: "대전", dest: "제천", arr: "18:40", dep: "18:42", platform: "4번 홈", days: "매일" },
+      { no: "1714", grade: "무궁화호", dir: "충북선", origin: "제천", dest: "대전", arr: "19:54", dep: "19:56", platform: "3번 홈", days: "매일" },
+      { no: "1715", grade: "무궁화호", dir: "충북선", origin: "조치원", dest: "제천", arr: null, dep: "20:30", platform: "4번 홈", days: "매일" },
+      { no: "1716", grade: "무궁화호", dir: "충북선", origin: "제천", dest: "조치원", arr: "21:35", dep: null, platform: "4번 홈", days: "매일" },
+      { no: "1717", grade: "무궁화호", dir: "충북선", origin: "대전", dest: "제천", arr: "22:02", dep: "22:04", platform: "4번 홈", days: "매일" },
+      { no: "1718", grade: "무궁화호", dir: "충북선", origin: "제천", dest: "조치원", arr: "23:25", dep: null, platform: "4번 홈", days: "매일" },
+      { no: "1731", grade: "무궁화호", dir: "충북선", origin: "서울", dest: "제천", arr: "08:52", dep: "08:54", platform: "4번 홈", days: "매일" },
+      { no: "1732", grade: "무궁화호", dir: "충북선", origin: "제천", dest: "서울", arr: "19:16", dep: "19:18", platform: "2번 홈", days: "매일" }
+    ];
+
+    // ==========================================================================
+    // 전역 상태 관리
+    // ============================================================================
+    const state = {
+      dirFilter: "ALL",
+      gradeFilter: "ALL",
+      searchQuery: "",
+      simBaseSec: null,
+      simStartMs: null,
+      alertTrainNo: null,
+      modalDirFilter: "ALL"
+    };
+
+    // ==========================================================================
+    // 초기화 및 시간 유틸리티
+    // ============================================================================
+    function init() {
+      renderApp();
+      setInterval(renderApp, 1000);
+    }
+
+    // 철도 운행일 기준 초 환산 (00:00 ~ 02:59 심야 막차는 24:00 ~ 26:59로 취급)
+    function timeStrToRailSeconds(hhmm) {
+      const [h, m] = hhmm.split(":").map(Number);
+      const adjustedH = h < 3 ? h + 24 : h;
+      return adjustedH * 3600 + m * 60;
+    }
+
+    function getCurrentSeconds() {
+      if (state.simBaseSec === null) {
+        const now = new Date();
+        const h = now.getHours();
+        const m = now.getMinutes();
+        const s = now.getSeconds();
+        return h * 3600 + m * 60 + s;
+      }
+      const elapsed = Math.floor((Date.now() - state.simStartMs) / 1000);
+      return (state.simBaseSec + elapsed) % 86400;
+    }
+
+    function formatClock(totalSec) {
+      const h = String(Math.floor(totalSec / 3600)).padStart(2, "0");
+      const m = String(Math.floor((totalSec % 3600) / 60)).padStart(2, "0");
+      const s = String(totalSec % 60).padStart(2, "0");
+      return `${h}:${m}:${s}`;
+    }
+
+    // ==========================================================================
+    // 필터 및 시뮬레이터 이벤트 핸들러
+    // ============================================================================
+    function changeSimTime(val) {
+      if (val === "now") {
+        state.simBaseSec = null;
+        state.simStartMs = null;
+        document.getElementById("clockModeLabel").textContent = "실시간 기준";
+        showToast("현재 실제 시각 기준으로 전환되었습니다.");
+      } else {
+        const [h, m] = val.split(":").map(Number);
+        state.simBaseSec = h * 3600 + m * 60;
+        state.simStartMs = Date.now();
+        document.getElementById("clockModeLabel").textContent = `시뮬레이션 (${val})`;
+        showToast(`🕒 기준 시각을 ${val}으로 변경했습니다.`);
+      }
+      renderApp();
+    }
+
+    function setDirFilter(dir, btn) {
+      state.dirFilter = dir;
+      document.querySelectorAll("#dirTabs .dir-tab").forEach(b => b.classList.remove("active"));
+      btn.classList.add("active");
+      renderApp();
+    }
+
+    function setGradeFilter(grade, btn) {
+      state.gradeFilter = grade;
+      document.querySelectorAll("#gradeChips .grade-chip").forEach(b => b.classList.remove("active"));
+      btn.classList.add("active");
+      renderApp();
+    }
+
+    function onSearchInput(val) {
+      state.searchQuery = val.trim().toLowerCase();
+      document.getElementById("clearSearchBtn").style.display = state.searchQuery ? "block" : "none";
+      renderApp();
+    }
+
+    function clearSearch() {
+      state.searchQuery = "";
+      const input = document.getElementById("searchInput");
+      input.value = "";
+      document.getElementById("clearSearchBtn").style.display = "none";
+      renderApp();
+    }
+
+    // ==========================================================================
+    // 메인 도착 예정 열차 렌더링 (1초마다 갱신)
+    // ==========================================================================
+    function renderApp() {
+      const rawNowSec = getCurrentSeconds();
+      document.getElementById("clockDisplay").textContent = formatClock(rawNowSec);
+
+      // 심야 00:00~02:59는 전날 막차 연장 시간대로 환산
+      const railNowSec = rawNowSec < 3 * 3600 ? rawNowSec + 86400 : rawNowSec;
+
+      // 1. 조건 필터링
+      let filtered = JOCHIWON_TRAINS.filter(t => {
+        if (state.dirFilter !== "ALL" && t.dir !== state.dirFilter) return false;
+        if (state.gradeFilter !== "ALL" && t.grade !== state.gradeFilter) return false;
+        if (state.searchQuery) {
+          const matchNo = t.no.toLowerCase().includes(state.searchQuery);
+          const matchDest = t.dest.toLowerCase().includes(state.searchQuery);
+          const matchOrigin = t.origin.toLowerCase().includes(state.searchQuery);
+          if (!matchNo && !matchDest && !matchOrigin) return false;
+        }
+        return true;
+      });
+
+      // 2. 조치원역 기준 시각 계산 (도착시각 우선, 시발열차는 출발시각 기준)
+      let upcoming = filtered.map(t => {
+        const primaryStr = t.arr || t.dep;
+        const targetRailSec = timeStrToRailSeconds(primaryStr);
+        let diffSec = targetRailSec - railNowSec;
+        let isNextDay = false;
+
+        // 이미 1분 이상 지나간 편성은 익일 첫차로 순환 계산
+        if (diffSec < -60) {
+          diffSec += 86400;
+          isNextDay = true;
+        }
+
+        return { ...t, primaryStr, diffSec, isNextDay };
+      }).sort((a, b) => a.diffSec - b.diffSec);
+
+      // 3. 알림 설정된 열차가 도착 1분(60초) 전이면 자동 알림 발생
+      if (state.alertTrainNo) {
+        const target = upcoming.find(t => t.no === state.alertTrainNo);
+        if (target && !target.isNextDay && target.diffSec === 60) {
+          showToast(`🚆 [조치원역] ${target.grade} #${target.no} (${target.dest}행) 열차가 1분 후 ${target.platform}에 도착합니다!`);
+        }
+      }
+
+      // 4. 상단 상태 배너 업데이트 (막차 이후 익일 첫차 자동 전환 안내)
+      const bannerEl = document.getElementById("statusBanner");
+      const statusTextEl = document.getElementById("statusText");
+      const hasTodayRemaining = upcoming.some(t => !t.isNextDay);
+
+      if (upcoming.length === 0) {
+        bannerEl.classList.remove("nextday-mode");
+        statusTextEl.textContent = "검색 조건에 일치하는 열차가 없습니다.";
+      } else if (!hasTodayRemaining) {
+        bannerEl.classList.add("nextday-mode");
+        statusTextEl.textContent = `금일 막차 운행 종료 · 익일 첫차부터 이어서 안내 (${upcoming.length}편)`;
+      } else {
+        bannerEl.classList.remove("nextday-mode");
+        const todayCount = upcoming.filter(t => !t.isNextDay).length;
+        statusTextEl.textContent = `금일 남은 도착·출발 열차 ${todayCount}편 (전체 ${upcoming.length}편)`;
+      }
+
+      // 5. 열차 카드 리스트 출력
+      const listContainer = document.getElementById("trainList");
+      if (upcoming.length === 0) {
+        listContainer.innerHTML = `<div class="empty-state">조건에 맞는 조치원역 일반열차가 없습니다.<br>검색어나 필터를 초기화해 보세요.</div>`;
+        return;
+      }
+
+      listContainer.innerHTML = upcoming.map(t => {
+        const isAlert = state.alertTrainNo === t.no;
+        const gradeClass = t.grade === "ITX-새마을" ? "grade-saemaeul" : (t.grade === "ITX-마음" ? "grade-maum" : "grade-mugunghwa");
+        const dirClass = t.dir === "경부하행" ? "dir-down" : (t.dir === "경부상행" ? "dir-up" : "dir-chungbuk");
+
+        // 조치원역 도착/출발 시각 표기
+        let timeHtml = "";
+        if (!t.arr && t.dep) {
+          timeHtml = `조치원 시발 출발 <strong>${t.dep}</strong>`;
+        } else if (t.arr && !t.dep) {
+          timeHtml = `조치원 당역 종착 <strong>${t.arr}</strong>`;
+        } else {
+          timeHtml = `도착 <strong>${t.arr}</strong> · 출발 <strong>${t.dep}</strong>`;
+        }
+
+        // 남은 시간 카운트다운 표기
+        let etaText = "";
+        let etaClass = "eta-val";
+        if (t.isNextDay) {
+          etaText = `익일 ${t.primaryStr}`;
+          etaClass += " nextday";
+        } else if (t.diffSec <= 0) {
+          etaText = "곧 도착";
+          etaClass += " soon";
+        } else {
+          const hrs = Math.floor(t.diffSec / 3600);
+          const mins = Math.floor((t.diffSec % 3600) / 60);
+          const secs = t.diffSec % 60;
+          if (hrs > 0) {
+            etaText = `${hrs}시간 ${mins}분 후`;
+          } else {
+            etaText = `${mins}분 ${secs}초 후`;
+            if (mins < 5) etaClass += " soon";
+          }
+        }
+
+        return `
+          <article class="train-card ${isAlert ? "alert-active" : ""}">
+            <div class="card-top">
+              <div class="badge-group">
+                <span class="grade-badge ${gradeClass}">${t.grade}</span>
+                <span class="train-no">#${t.no}</span>
+                <span class="dir-pill ${dirClass}">${t.dir}</span>
+              </div>
+              <span class="platform-tag">${t.platform}</span>
+            </div>
+
+            <div class="card-mid">
+              <div>
+                <div class="route-main">${t.origin} → ${t.dest}행</div>
+                <div class="time-sub">${timeHtml}</div>
+              </div>
+              <div class="eta-box">
+                <div class="eta-label">${t.isNextDay ? "다음 운행" : "도착까지"}</div>
+                <div class="${etaClass}">${etaText}</div>
+              </div>
+            </div>
+
+            <div class="card-bottom">
+              <span>운행: ${t.days} · 정기열차</span>
+              <button class="alert-toggle-btn ${isAlert ? "on" : ""}" onclick="toggleTrainAlert('${t.no}')">
+                ${isAlert ? "🔔 도착 알림 켜짐" : "도착 알림"}
+              </button>
+            </div>
+          </article>
+        `;
+      }).join("");
+    }
+
+    // ==========================================================================
+    // 도착 알림 및 테스트 기능
+    // ==========================================================================
+    function toggleTrainAlert(trainNo) {
+      if (state.alertTrainNo === trainNo) {
+        state.alertTrainNo = null;
+        showToast(`#${trainNo} 열차 도착 알림이 해제되었습니다.`);
+      } else {
+        state.alertTrainNo = trainNo;
+        const t = JOCHIWON_TRAINS.find(item => item.no === trainNo);
+        showToast(`🔔 ${t.grade} #${t.no} (${t.dest}행, ${t.platform}) 도착 알림이 설정되었습니다.`);
+      }
+      renderApp();
+    }
+
+    function triggerTestAlert() {
+      if (state.alertTrainNo) {
+        const t = JOCHIWON_TRAINS.find(item => item.no === state.alertTrainNo);
+        if (t) {
+          const timeStr = t.arr || t.dep;
+          showToast(`🚆 [조치원역 도착 안내] ${t.grade} #${t.no} (${t.dest}행, ${timeStr}) 열차가 곧 ${t.platform}으로 진입합니다!`);
+          return;
+        }
+      }
+      showToast("🚆 [조치원역 도착 안내] 잠시 후 일반열차가 승강장으로 진입합니다!");
+    }
+
+    function showToast(msg) {
+      const box = document.getElementById("toastBanner");
+      box.textContent = msg;
+      box.style.display = "block";
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => {
+        box.style.display = "none";
+      }, 3300);
+    }
+
+    // ==========================================================================
+    // 일일 전체 시간표 모달 (첫차 ~ 막차 표 조회)
+    // ==========================================================================
+    function openFullModal() {
+      renderFullTable();
+      document.getElementById("fullModal").classList.add("open");
+    }
+
+    function closeFullModal() {
+      document.getElementById("fullModal").classList.remove("open");
+    }
+
+    function closeModalBackdrop(e) {
+      if (e.target.id === "fullModal") {
+        closeFullModal();
+      }
+    }
+
+    function setModalFilter(dir, btn) {
+      state.modalDirFilter = dir;
+      document.querySelectorAll("#modalDirTabs .modal-tab").forEach(b => b.classList.remove("active"));
+      btn.classList.add("active");
+      renderFullTable();
+    }
+
+    function renderFullTable() {
+      const rows = JOCHIWON_TRAINS
+        .filter(t => state.modalDirFilter === "ALL" || t.dir === state.modalDirFilter)
+        .sort((a, b) => timeStrToRailSeconds(a.arr || a.dep) - timeStrToRailSeconds(b.arr || b.dep));
+
+      const tbody = document.getElementById("fullTableBody");
+      tbody.innerHTML = rows.map(t => `
+        <tr>
+          <td><strong>#${t.no}</strong></td>
+          <td>${t.grade}</td>
+          <td>${t.dir}<br><small style="color:#475569">${t.origin}→${t.dest}</small></td>
+          <td><strong>${t.arr || "-"}</strong></td>
+          <td><strong>${t.dep || "-"}</strong></td>
+          <td>${t.platform}</td>
+        </tr>
+      `).join("");
+    }
+
+    window.addEventListener("DOMContentLoaded", init);
+  </script>
+</body>
+</html>
